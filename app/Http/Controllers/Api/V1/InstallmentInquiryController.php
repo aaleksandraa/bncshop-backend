@@ -75,16 +75,6 @@ class InstallmentInquiryController extends Controller
             ]);
         }
 
-        if ($validated['installment_type'] === 'shopping_card') {
-            $expectedMonths = (int) $this->calculator->config()['card_months'];
-
-            if ((int) $validated['months'] !== $expectedMonths) {
-                throw ValidationException::withMessages([
-                    'months' => ['Neispravan broj rata za shopping kartice.'],
-                ]);
-            }
-        }
-
         $inquiry = InstallmentInquiry::query()->create([
             'first_name' => $validated['first_name'],
             'last_name' => $validated['last_name'],

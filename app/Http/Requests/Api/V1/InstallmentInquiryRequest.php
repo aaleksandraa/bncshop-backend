@@ -27,7 +27,7 @@ class InstallmentInquiryRequest extends FormRequest
             'email' => ['required', 'email', 'max:255'],
             'product_slug' => ['nullable', 'string', 'max:255'],
             'quantity' => ['nullable', 'integer', 'min:1', 'max:99'],
-            'installment_type' => ['required', 'string', Rule::in(['mikrofin', 'shopping_card'])],
+            'installment_type' => ['required', 'string', Rule::in(['mikrofin'])],
             'months' => ['required', 'integer', 'min:1', 'max:36'],
         ]);
     }
@@ -44,6 +44,7 @@ class InstallmentInquiryRequest extends FormRequest
             'email.required' => 'Email je obavezan.',
             'email.email' => 'Unesite ispravnu email adresu.',
             'installment_type.required' => 'Odaberite plan otplate.',
+            'installment_type.in' => 'Upit za kupovinu na rate moguć je samo putem Mikrofin kredita.',
             'months.required' => 'Odaberite broj rata.',
         ];
     }

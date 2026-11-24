@@ -27,7 +27,7 @@ class InstallmentCalculator
     {
         $config = $this->config();
 
-        return (bool) $config['mikrofin_enabled'] || (bool) $config['shopping_card_enabled'];
+        return (bool) $config['mikrofin_enabled'];
     }
 
     public function isInstallmentEligible(float $basePrice): bool
@@ -66,11 +66,11 @@ class InstallmentCalculator
             return null;
         }
 
-        return match ($type) {
-            'mikrofin' => $this->calculateMikrofinPlan($basePrice, $months),
-            'shopping_card' => $this->calculateCardPlan($basePrice),
-            default => null,
-        };
+        if ($type !== 'mikrofin') {
+            return null;
+        }
+
+        return $this->calculateMikrofinPlan($basePrice, $months);
     }
 
     /**
@@ -129,36 +129,6 @@ class InstallmentCalculator
             'provision_amount' => $provisionAmount,
             'interest_amount' => $interestAmount,
             'label' => "Mikrofin — {$months} mj.",
-        ];
-    }
-
-    /**
-     * @return array<string, mixed>|null
-     */
-    public function calculateCardPlan(float $basePrice): ?array
-    {
-        $config = $this->config();
-
-        if (! $this->isInstallmentEligible($basePrice) || ! (bool) $config['shopping_card_enabled']) {
-            return null;
-        }
-
-        $months = (int) $config['card_months'];
-        $provisionRate = (float) $config['card_markup_rate'];
-        $totalAmount = $this->roundMoney($basePrice * (1 + $provisionRate));
-        $monthlyAmount = $this->roundMoney($totalAmount / $months);
-
-        return [
-            'type' => 'shopping_card',
-            'months' => $months,
-            'monthly_amount' => $monthlyAmount,
-            'total_amount' => $totalAmount,
-            'base_price' => $this->roundMoney($basePrice),
-            'interest_rate' => 0.0,
-            'provision_rate' => $provisionRate,
-            'provision_amount' => $this->roundMoney($basePrice * $provisionRate),
-            'interest_amount' => 0.0,
-            'label' => "Shopping kartice — {$months} mj.",
         ];
     }
 

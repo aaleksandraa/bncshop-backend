@@ -34,7 +34,7 @@ class InstallmentSettings
         return [
             'enabled' => (bool) ($settings['enabled'] ?? true),
             'mikrofin_enabled' => (bool) ($settings['mikrofin_enabled'] ?? true),
-            'shopping_card_enabled' => (bool) ($settings['shopping_card_enabled'] ?? true),
+            'shopping_card_enabled' => false,
             'mikrofin_min_credit' => (float) $settings['min_total_price'],
             'mikrofin_max_credit' => (float) $settings['max_total_price'],
             'mikrofin_max_months' => (int) $settings['mikrofin_max_months'],
@@ -70,7 +70,7 @@ class InstallmentSettings
                 'description' => (string) ($settings['mikrofin_description'] ?? ''),
             ],
             'shopping_card' => [
-                'enabled' => (bool) ($settings['shopping_card_enabled'] ?? true),
+                'enabled' => false,
                 'markup_rate' => (float) $settings['card_markup_rate'],
                 'months' => (int) $settings['card_months'],
                 'banks' => array_values($settings['shopping_card_banks'] ?? []),
@@ -112,9 +112,9 @@ class InstallmentSettings
 
         $settings['enabled'] = (bool) ($settings['enabled'] ?? true);
         $settings['mikrofin_enabled'] = (bool) ($settings['mikrofin_enabled'] ?? true);
-        $settings['shopping_card_enabled'] = (bool) ($settings['shopping_card_enabled'] ?? true);
+        $settings['shopping_card_enabled'] = false;
 
-        if (! $settings['mikrofin_enabled'] && ! $settings['shopping_card_enabled']) {
+        if (! $settings['mikrofin_enabled']) {
             $settings['enabled'] = false;
         }
 
@@ -182,8 +182,8 @@ class InstallmentSettings
             throw new InvalidArgumentException('Rok bez kamate ne može biti duži od maksimalnog roka otplate.');
         }
 
-        if ($settings['enabled'] && ! $settings['mikrofin_enabled'] && ! $settings['shopping_card_enabled']) {
-            throw new InvalidArgumentException('Uključite barem jednu metodu plaćanja (Mikrofin ili shopping kartice).');
+        if ($settings['enabled'] && ! $settings['mikrofin_enabled']) {
+            throw new InvalidArgumentException('Uključite Mikrofin da bi kupovina na rate bila dostupna.');
         }
     }
 
@@ -206,7 +206,7 @@ class InstallmentSettings
             'mikrofin_zero_interest_max_months' => (int) ($config['mikrofin_zero_interest_max_months'] ?? 18),
             'mikrofin_provision_rate' => (float) ($config['mikrofin_provision_rate'] ?? 0.10),
             'mikrofin_interest_rate' => (float) ($config['mikrofin_interest_rate'] ?? 0.22),
-            'shopping_card_enabled' => true,
+            'shopping_card_enabled' => false,
             'card_markup_rate' => (float) ($config['card_markup_rate'] ?? 0.10),
             'card_months' => (int) ($config['card_months'] ?? 24),
             'shopping_card_banks' => [

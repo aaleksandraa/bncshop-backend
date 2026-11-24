@@ -87,15 +87,14 @@ class InstallmentCalculatorTest extends TestCase
         $this->assertNotNull($calculator->calculateMikrofinPlan(200.0, 8));
     }
 
-    public function test_shopping_card_plan_uses_markup_and_fixed_months(): void
+    public function test_shopping_card_plan_is_not_offered(): void
     {
-        $calculator = new InstallmentCalculator($this->mockSettings());
-        $plan = $calculator->calculateCardPlan(1000.0);
+        $calculator = new InstallmentCalculator($this->mockSettings([
+            'shopping_card_enabled' => true,
+        ]));
 
-        $this->assertNotNull($plan);
-        $this->assertSame(24, $plan['months']);
-        $this->assertSame(1100.0, $plan['total_amount']);
-        $this->assertSame(45.83, $plan['monthly_amount']);
+        $this->assertNull($calculator->calculatePlan('shopping_card', 1000.0, 24));
+        $this->assertNotNull($calculator->calculatePlan('mikrofin', 1000.0, 12));
     }
 
     public function test_eligibility_range_message_uses_configured_limits(): void
@@ -138,7 +137,7 @@ class InstallmentCalculatorTest extends TestCase
         $assertValid->setAccessible(true);
 
         $this->expectException(InvalidArgumentException::class);
-        $this->expectExceptionMessage('Uključite barem jednu metodu plaćanja');
+        $this->expectExceptionMessage('Uključite Mikrofin da bi kupovina na rate bila dostupna.');
 
         $assertValid->invoke($settings, [
             'enabled' => true,

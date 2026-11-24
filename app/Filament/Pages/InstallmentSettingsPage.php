@@ -3,7 +3,6 @@
 namespace App\Filament\Pages;
 
 use App\Services\Commerce\InstallmentSettings;
-use Filament\Forms\Components\Repeater;
 use Filament\Forms\Components\Section;
 use Filament\Forms\Components\Textarea;
 use Filament\Forms\Components\TextInput;
@@ -50,11 +49,6 @@ class InstallmentSettingsPage extends Page implements HasForms
         $state = $settings->all();
         $state['mikrofin_provision_rate'] = round($state['mikrofin_provision_rate'] * 100, 2);
         $state['mikrofin_interest_rate'] = round($state['mikrofin_interest_rate'] * 100, 2);
-        $state['card_markup_rate'] = round($state['card_markup_rate'] * 100, 2);
-        $state['shopping_card_banks'] = array_map(
-            static fn (string $bank): array => ['name' => $bank],
-            $state['shopping_card_banks'] ?? [],
-        );
 
         $this->form->fill($state);
     }
@@ -98,7 +92,8 @@ class InstallmentSettingsPage extends Page implements HasForms
                     ->description('Parametri partnerskog proizvoda. Do graničnog broja mjeseci primjenjuje se provizija bez kamate; iznad toga kamata bez provizije.')
                     ->schema([
                         Toggle::make('mikrofin_enabled')
-                            ->label('Omogući Mikrofin opciju')
+                            ->label('Omogući Mikrofin kredit')
+                            ->helperText('Jedina dostupna opcija za upit kupovine na rate.')
                             ->default(true),
                         TextInput::make('mikrofin_partner_name')
                             ->label('Naziv partnera')
@@ -144,45 +139,6 @@ class InstallmentSettingsPage extends Page implements HasForms
                             ->columnSpanFull(),
                     ])
                     ->columns(2),
-                Section::make('Shopping / kreditne kartice')
-                    ->description('Kupovina na rate putem bankarskih kartica — cijena se uvećava za zadani postotak.')
-                    ->schema([
-                        Toggle::make('shopping_card_enabled')
-                            ->label('Omogući shopping kartice')
-                            ->default(true),
-                        TextInput::make('card_markup_rate')
-                            ->label('Uvećanje cijene')
-                            ->numeric()
-                            ->required()
-                            ->minValue(0)
-                            ->maxValue(100)
-                            ->step(0.01)
-                            ->suffix('%')
-                            ->helperText('Primjenjuje se na web cijenu proizvoda.'),
-                        TextInput::make('card_months')
-                            ->label('Broj rata za prikaz')
-                            ->numeric()
-                            ->required()
-                            ->minValue(1)
-                            ->maxValue(120)
-                            ->suffix('mj.'),
-                        Repeater::make('shopping_card_banks')
-                            ->label('Podržane kartice / banke')
-                            ->schema([
-                                TextInput::make('name')
-                                    ->label('Naziv')
-                                    ->required()
-                                    ->maxLength(120),
-                            ])
-                            ->defaultItems(1)
-                            ->reorderable()
-                            ->columnSpanFull(),
-                        Textarea::make('card_description')
-                            ->label('Dodatni opis (opcionalno)')
-                            ->rows(3)
-                            ->columnSpanFull(),
-                    ])
-                    ->columns(2),
                 Section::make('Kontakt za upite')
                     ->description('Prikazuje se na stranici kupovine na rate.')
                     ->schema([
@@ -209,8 +165,6 @@ class InstallmentSettingsPage extends Page implements HasForms
                                 $threshold = $get('mikrofin_zero_interest_max_months');
                                 $provision = $get('mikrofin_provision_rate');
                                 $interest = $get('mikrofin_interest_rate');
-                                $cardMarkup = $get('card_markup_rate');
-                                $cardMonths = $get('card_months');
 
                                 return implode(' | ', array_filter([
                                     is_numeric($min) && is_numeric($max)
@@ -218,9 +172,6 @@ class InstallmentSettingsPage extends Page implements HasForms
                                         : null,
                                     is_numeric($threshold) && is_numeric($provision) && is_numeric($interest)
                                         ? "Mikrofin do {$threshold} mj.: 0% kamata, {$provision}% provizija; preko {$threshold} mj.: {$interest}% kamata, 0% provizija"
-                                        : null,
-                                    is_numeric($cardMarkup) && is_numeric($cardMonths)
-                                        ? "Kartice: +{$cardMarkup}% / {$cardMonths} rata"
                                         : null,
                                 ]));
                             })
@@ -236,11 +187,7 @@ class InstallmentSettingsPage extends Page implements HasForms
 
         $state['mikrofin_provision_rate'] = ((float) ($state['mikrofin_provision_rate'] ?? 0)) / 100;
         $state['mikrofin_interest_rate'] = ((float) ($state['mikrofin_interest_rate'] ?? 0)) / 100;
-        $state['card_markup_rate'] = ((float) ($state['card_markup_rate'] ?? 0)) / 100;
-        $state['shopping_card_banks'] = array_values(array_filter(array_map(
-            static fn (array $row): string => trim((string) ($row['name'] ?? '')),
-            $state['shopping_card_banks'] ?? [],
-        )));
+        $state['shopping_card_enabled'] = false;
 
         try {
             $settings->save($state);
