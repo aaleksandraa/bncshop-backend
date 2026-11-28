@@ -342,8 +342,8 @@ class ProductListingService
         }
 
         match ($request->string('sort')->toString()) {
-            'price_asc' => $query->orderBy('display_price'),
-            'price_desc' => $query->orderByDesc('display_price'),
+            'price_asc' => $query->orderBy('display_price')->orderBy('id'),
+            'price_desc' => $query->orderByDesc('display_price')->orderBy('id'),
             'name_asc' => $query->orderBy('name'),
             'name_desc' => $query->orderByDesc('name'),
             'newest' => $query->orderByDesc('created_at'),

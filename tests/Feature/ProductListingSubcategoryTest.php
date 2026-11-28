@@ -80,4 +80,55 @@ class ProductListingSubcategoryTest extends TestCase
         $response->assertJsonPath('data.0.name', 'Klima A');
         $response->assertJsonPath('data.1.name', 'Grijač A');
     }
+
+    public function test_category_and_subcategory_list_cheapest_products_first(): void
+    {
+        $parent = Category::factory()->create([
+            'full_slug' => 'racunari',
+            'parent_id' => null,
+        ]);
+
+        $laptops = Category::factory()->create([
+            'full_slug' => 'racunari/laptopi',
+            'parent_id' => $parent->id,
+        ]);
+
+        Product::factory()->create([
+            'category_id' => $laptops->id,
+            'is_public' => true,
+            'status' => 'active',
+            'name' => 'Skup laptop',
+            'display_price' => 1500,
+            'created_at' => now(),
+        ]);
+
+        Product::factory()->create([
+            'category_id' => $laptops->id,
+            'is_public' => true,
+            'status' => 'active',
+            'name' => 'Jeftin laptop',
+            'display_price' => 400,
+            'created_at' => now()->subDays(5),
+        ]);
+
+        Product::factory()->create([
+            'category_id' => $parent->id,
+            'is_public' => true,
+            'status' => 'active',
+            'name' => 'Srednji racunar',
+            'display_price' => 900,
+            'created_at' => now()->subDay(),
+        ]);
+
+        $subcategory = $this->getJson('/api/v1/products?category=racunari/laptopi&sort=price_asc');
+        $subcategory->assertOk();
+        $subcategory->assertJsonPath('data.0.name', 'Jeftin laptop');
+        $subcategory->assertJsonPath('data.1.name', 'Skup laptop');
+
+        $parentListing = $this->getJson('/api/v1/products?category=racunari&sort=price_asc');
+        $parentListing->assertOk();
+        $parentListing->assertJsonPath('data.0.name', 'Jeftin laptop');
+        $parentListing->assertJsonPath('data.1.name', 'Srednji racunar');
+        $parentListing->assertJsonPath('data.2.name', 'Skup laptop');
+    }
 }
