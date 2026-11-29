@@ -65,6 +65,24 @@ class CategoryScopeResolver
     }
 
     /**
+     * Category page scope. The nested Laptopi shelf keeps refurbished units
+     * that are filed directly on the parent Laptopi category.
+     *
+     * @return array<int, int>
+     */
+    public function expandForListing(Category $category): array
+    {
+        $ids = $this->expandWithDescendants([(int) $category->id]);
+        $slug = mb_strtolower((string) $category->full_slug);
+
+        if ($category->parent_id && str_ends_with($slug, '/laptopi/laptopi')) {
+            $ids[] = (int) $category->parent_id;
+        }
+
+        return array_values(array_unique($ids));
+    }
+
+    /**
      * @param  Collection<int|string, Collection<int, Category>>  $childrenByParent
      * @param  array<int, int>  $allowed
      */

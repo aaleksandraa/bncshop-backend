@@ -6,6 +6,7 @@ use App\Models\AttributeCategoryMapping;
 use App\Models\AttributeDefinition;
 use App\Models\Category;
 use App\Models\ProductAttributeValue;
+use App\Services\Catalog\BasicLaptopFilters;
 use App\Services\Catalog\CatalogListingSettings;
 use App\Services\Catalog\CategoryFilterLayoutService;
 use App\Services\Catalog\CategoryScopeResolver;
@@ -17,6 +18,7 @@ class FilterService
         private readonly CategoryScopeResolver $categoryScopeResolver,
         private readonly CategoryFilterLayoutService $categoryFilterLayoutService,
         private readonly CatalogListingSettings $catalogListingSettings,
+        private readonly BasicLaptopFilters $basicLaptopFilters,
     ) {}
 
     /**
@@ -25,7 +27,7 @@ class FilterService
      */
     public function buildMeilisearchFilters(Category $category, array $filters = []): array
     {
-        $categoryIds = $this->categoryScopeResolver->expandWithDescendants([(int) $category->id]);
+        $categoryIds = $this->categoryScopeResolver->expandForListing($category);
 
         $expressions = [
             'category_id IN ['.implode(', ', $categoryIds).']',
@@ -100,6 +102,27 @@ class FilterService
             fn (array $item): bool => (bool) ($item['enabled'] ?? false),
         ));
 
+        if ($this->basicLaptopFilters->appliesTo($category)) {
+            $orderedAttributes = array_values(array_filter(
+                $orderedAttributes,
+                fn (array $attribute): bool => $this->basicLaptopFilters->allowsAttribute((string) ($attribute['name'] ?? '')),
+            ));
+            $allowedIds = array_map(
+                static fn (array $attribute): int => (int) $attribute['attribute_definition_id'],
+                $orderedAttributes,
+            );
+            $shopLayout = array_values(array_filter(
+                $shopLayout,
+                function (array $item) use ($allowedIds): bool {
+                    if (($item['type'] ?? null) !== 'attribute') {
+                        return true;
+                    }
+
+                    return in_array((int) ($item['attribute_definition_id'] ?? 0), $allowedIds, true);
+                },
+            ));
+        }
+
         return [
             'config' => $config,
             'layout' => $shopLayout,
@@ -116,7 +139,7 @@ class FilterService
      */
     public function getStandardFilterCounts(Category $category): array
     {
-        $categoryIds = $this->categoryScopeResolver->expandWithDescendants([(int) $category->id]);
+        $categoryIds = $this->categoryScopeResolver->expandForListing($category);
 
         if ($categoryIds === []) {
             return [
@@ -156,7 +179,7 @@ class FilterService
      */
     public function getAvailableFilters(Category $category): array
     {
-        $categoryIds = $this->categoryScopeResolver->expandWithDescendants([(int) $category->id]);
+        $categoryIds = $this->categoryScopeResolver->expandForListing($category);
 
         $mappings = AttributeCategoryMapping::query()
             ->whereIn('category_id', $categoryIds)
@@ -227,7 +250,7 @@ class FilterService
      */
     public function getAvailableBrands(Category $category): array
     {
-        $categoryIds = $this->categoryScopeResolver->expandWithDescendants([(int) $category->id]);
+        $categoryIds = $this->categoryScopeResolver->expandForListing($category);
 
         if ($categoryIds === []) {
             return [];

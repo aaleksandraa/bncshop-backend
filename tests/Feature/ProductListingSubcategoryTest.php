@@ -131,4 +131,44 @@ class ProductListingSubcategoryTest extends TestCase
         $parentListing->assertJsonPath('data.1.name', 'Srednji racunar');
         $parentListing->assertJsonPath('data.2.name', 'Skup laptop');
     }
+
+    public function test_nested_laptop_category_includes_refurbished_from_parent_first(): void
+    {
+        $parent = Category::factory()->create([
+            'name' => 'Laptopi',
+            'full_slug' => 'it-oprema/laptopi',
+            'parent_id' => null,
+        ]);
+
+        $child = Category::factory()->create([
+            'name' => 'Laptopi',
+            'full_slug' => 'it-oprema/laptopi/laptopi',
+            'parent_id' => $parent->id,
+        ]);
+
+        Product::factory()->create([
+            'category_id' => $child->id,
+            'is_public' => true,
+            'status' => 'active',
+            'name' => 'Novi laptop',
+            'display_price' => 1200,
+            'is_refurbished' => false,
+        ]);
+
+        Product::factory()->create([
+            'category_id' => $parent->id,
+            'is_public' => true,
+            'status' => 'active',
+            'name' => 'Refurbished laptop',
+            'display_price' => 199,
+            'is_refurbished' => true,
+        ]);
+
+        $response = $this->getJson('/api/v1/products?category=it-oprema/laptopi/laptopi&sort=price_asc');
+
+        $response->assertOk();
+        $response->assertJsonCount(2, 'data');
+        $response->assertJsonPath('data.0.name', 'Refurbished laptop');
+        $response->assertJsonPath('data.1.name', 'Novi laptop');
+    }
 }

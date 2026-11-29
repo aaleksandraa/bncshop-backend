@@ -269,7 +269,7 @@ class ProductListingService
                 return Category::query()->where('full_slug', $categorySlug)->first();
             });
             if ($category) {
-                $categoryIds = $this->categoryScopeResolver->expandWithDescendants([(int) $category->id]);
+                $categoryIds = $this->categoryScopeResolver->expandForListing($category);
                 $query->whereIn('category_id', $categoryIds);
             }
         }
