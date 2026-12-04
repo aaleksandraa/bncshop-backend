@@ -70,7 +70,8 @@ class OlxListingMapper
 
     private function sanitizeTitle(string $title): string
     {
-        return Str::limit(trim(strip_tags($title)), 120, '');
+        // OLX rejects titles longer than 65 characters with HTTP 422.
+        return Str::limit(trim(strip_tags($title)), 65, '');
     }
 
     private function resolveSku(Product $product): string
